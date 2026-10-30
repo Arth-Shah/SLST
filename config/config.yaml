@@ -1,0 +1,47 @@
+# ---- Experiment configuration for LI_WIN ----
+# Values marked (ckpt) were read from checkpoints/LI_WIN.pth.
+# Values marked (assumed) are NOT stored in the checkpoint - verify against your original code.
+
+seed: 42
+device: cuda            # cuda | cpu
+
+data:
+  train_manifest: data/train.csv   # columns: path,model,language
+  val_manifest: data/val.csv
+  test_manifest: data/test.csv
+  sample_rate: 16000               # (assumed)
+  segment_seconds: 4.0             # (assumed) crops/pads each clip to this length
+  num_workers: 4
+
+model:
+  d_model: 64                      # (ckpt)
+  num_heads: 8                     # (ckpt)
+  num_encoder_layers: 2            # (ckpt) per classifier branch
+  ffn_dim: 660                     # (ckpt)
+  dropout: 0.1                     # (assumed)
+  num_model_classes: 24            # (ckpt) TTS systems
+  num_language_classes: 8          # (ckpt)
+  max_len: 736                     # (ckpt) positional-embedding length
+  frontend:
+    sinc_filters: 70               # (ckpt)
+    sinc_kernel: 129               # (ckpt)
+    sinc_stride: 8                 # (assumed)
+    channels: [32, 32, 64, 64]     # (ckpt)
+    time_pool: 2                   # (assumed) pooling along time after each conv block
+
+train:
+  epochs: 50
+  batch_size: 32
+  lr: 0.0008                       # (ckpt) Adam
+  betas: [0.9, 0.999]              # (ckpt)
+  weight_decay: 0.0                # (ckpt)
+  grl_lambda: 0.1                  # (ckpt) gradient-reversal strength for language branch
+  language_loss_weight: 1.0        # (assumed)
+  save_dir: checkpoints
+  resume: null
+
+eval:
+  checkpoint: checkpoints/LI_WIN.pth
+  # Open-set thresholds are stored in the checkpoint; override here only if needed.
+  model_threshold: null            # ckpt value: 0.1158
+  language_threshold: null         # ckpt value: 0.1597

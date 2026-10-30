@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+runs/
+outputs/
+data/
+*.log
+.DS_Store
+# keep the released checkpoint, ignore experiment ones
+checkpoints/*
+!checkpoints/LI_WIN.pth
+!checkpoints/.gitkeep

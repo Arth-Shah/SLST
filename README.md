@@ -1,6 +1,6 @@
-# WIN: Language-Independent Open-Set Source Tracing of Synthetic Speech
+# LIST: Language-Independent Open-Set Source Tracing of Synthetic Speech
 
-A PyTorch implementation of a raw-waveform **Rawformer** with **Wavelet-FAN attention** that identifies *which TTS / voice-generation model* produced an audio clip, while staying **independent of the spoken language**.
+A PyTorch implementation of a raw-waveform **Rawformer** with **Wavelet base network** that identifies *which TTS / voice-generation model* produced an audio clip, while staying **independent of the spoken language**.
 
 Two detectors share one front-end:
 
@@ -48,7 +48,7 @@ Model classifier                 Language classifier
 source-model logits / embedding   language logits / embedding
 ```
 
-- **Wavelet-FAN attention** replaces softmax attention with a gated bump-wavelet feature map per head.
+- **Wavelet base network** replaces softmax attention with a gated bump-wavelet feature map per head.
 - **GRL** is applied only on the language branch, so the language classifier trains normally while the shared front-end receives the *reversed* language gradient. The GRL strength λ follows a DANN-style ramp from 0 to `max_grl_lambda` over the epochs.
 - **Open-set inference** uses cosine distance to per-class prototypes plus a threshold picked on the dev set.
 
@@ -264,3 +264,32 @@ The notebooks are the original experiments. `train.py` / `test.py` reproduce the
 ## License
 
 See [LICENSE](LICENSE).
+
+## Citation
+
+If you use this work in your research, please cite:
+
+```
+
+```
+---
+## Acknowledgements
+
+This repository is built on top of several open source projects. 
+- [WIN repo](https://github.com/Arth-Shah/WIN)
+- [AASIST repo](https://github.com/clovaai/aasist)
+- [Rawformer Repo](https://github.com/rst0070/Rawformer-implementation-anti-spoofing)
+
+---
+
+## Contact
+
+Authors:
+Arth J. Shah
+Bhargav R. Ladva
+Hemant A. Patil
+
+Email:
+[202521004@dau.ac.in](mailto:202521004@dau.ac.in) ,  
+[arth123shah@gmail.com](mailto:arth123shah@gmail.com) , 
+[bhargavladva453@gmail.com](mailto:bhargavladva453@gmail.com) 

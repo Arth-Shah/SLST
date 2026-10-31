@@ -1,3 +1,5 @@
+from imports import*
+
 # -------------------------------
 # Wavelets Feature layer 
 # -------------------------------
@@ -31,10 +33,6 @@ class WaveletFANFeatureMap(nn.Module):
         
         wavelet[mask] = torch.exp(-1.0 / (1.0 - u[mask]**2))
         wavelet = wavelet / (wavelet.std(dim=-1, keepdim=True) + 1e-5)
-
-
-
-
         gate = torch.sigmoid(self.gate)
 
         return torch.cat([

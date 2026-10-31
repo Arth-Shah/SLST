@@ -1,4 +1,4 @@
-from torch.autograd import Function
+from imports import *
 
 class GRL(Function):
     @staticmethod

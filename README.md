@@ -42,7 +42,7 @@ PositionalAggregator1D : flatten f·t, add sinusoidal encoding      → [B, f·t
    ├───────────────────────────────┐
    ▼                               ▼  GradientReversal (λ)
 Model classifier                 Language classifier
-(2 × Wavelet-FAN encoder         (2 × Wavelet-FAN encoder
+(2 × Wavelet base encoder         (2 × Wavelet base encoder
  + SequencePooling + FC)          + SequencePooling + FC)
    ▼                               ▼
 source-model logits / embedding   language logits / embedding
@@ -70,7 +70,7 @@ source-model logits / embedding   language logits / embedding
 │   ├── classifier.py       #   Rawformer_S (full model), RawformerClassifierWavelet
 │   ├── fronted.py          #   SincConv, Conv2DBlock_S, Frontend_S
 │   ├── positional_encoding.py
-│   ├── win_tranformer_encoder.py   # Wavelet-FAN transformer encoder layer
+│   ├── win_tranformer_encoder.py   # Wavelet base transformer encoder layer
 │   ├── pooling.py          #   SequencePooling
 │   ├── grl.py              #   Gradient Reversal Layer
 │   └── imports.py          #   shared imports
@@ -113,6 +113,35 @@ pip install -r requirements.txt
 A GPU is optional. The code uses CUDA automatically when available.
 
 ---
+## Model Complexity
+
+### Option 1: During testing
+
+Add the `--flops` flag when evaluating. After the test results, it also prints the model complexity:
+
+```bash
+python test.py --root /path/to/dataset_root --ckpt outputs/best.pth --flops
+```
+
+This reports trainable parameters, total parameters, model size (MiB), MACs, FLOPs and GFLOPs per second of audio. FLOPs are measured on 4 s of 16 kHz audio, with FLOPs = 2 × MACs. It needs `pip install fvcore`.
+
+### Option 2: Without data or a checkpoint
+
+To check only the parameter count, run this from the repository root. Replace `24` and `8` with your number of source models and languages:
+
+```bash
+python -c "from config import ExpConfig; from utils import build_model, print_model_params; print_model_params(build_model(ExpConfig(), 24, 8, 'cpu'))"
+```
+
+This reports trainable parameters, total parameters and model size (MiB).
+
+### Option 3: Layer-wise breakdown
+
+For a layer-by-layer table, install `torchinfo` (`pip install torchinfo`) and run:
+
+```bash
+python -c "import torch; from config import ExpConfig; from utils import build_model; from torchinfo import summary; m = build_model(ExpConfig(), 24, 8, 'cpu'); summary(m, input_data=torch.randn(1, 64000), depth=4, col_names=['output_size','num_params'])"
+```
 
 ## Dataset format
 
@@ -202,8 +231,8 @@ All settings live in `config.py`.
 
 | Setting | Default | Description |
 |---|---|---|
-| `root` | Kaggle MLAAD path | dataset root; split folders and CSVs are derived from it |
-| `save_path` | `/kaggle/working/Waveformer.pth` | where the best checkpoint is written |
+| `root` | dataset path | dataset root; split folders and CSVs are derived from it |
+| `save_path` | `/Waveformer.pth` | where the best checkpoint is written |
 | `sample_rate` | 16000 | audio sample rate |
 | `pre_emphasis` | 0.97 | pre-emphasis coefficient |
 | `train_duration_sec` / `test_duration_sec` | 8 / 8 | clip length |

@@ -1,4 +1,4 @@
-from imports import*
+from .imports import *
 
 class SequencePooling(nn.Module):
     """

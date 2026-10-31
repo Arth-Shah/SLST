@@ -1,4 +1,4 @@
-from imports import *
+from .imports import *
 
 class PositionalAggregator1D(nn.Module):
     def __init__(self, max_C: int, max_ft: int, device):

@@ -1,9 +1,14 @@
-"""Manifest-driven dataset. CSV columns: path, model, language.
-Labels not found in model_to_idx / language_to_idx become -1 (= unknown / open-set)."""
+"""Manifest-driven dataset. CSV columns: filename, model, language.
+Labels not found in model_to_idx / language_to_idx are mapped to the explicit
+UNKNOWN_MODEL / UNKNOWN_LANGUAGE ids and flagged with *_is_unknown = 1 (open-set)."""
+import os
+import random
+
 import pandas as pd
+import soundfile as sf
 import torch
+import torch.nn.functional as F
 import torchaudio
-from torch.utils.data import Dataset
 
 
 class AudioMetadataDataset(torch.utils.data.Dataset):
@@ -15,8 +20,12 @@ class AudioMetadataDataset(torch.utils.data.Dataset):
         sample_rate=16000,
         duration_sec=2,
         model_to_idx=None,
-        language_to_idx=None
+        language_to_idx=None,
+        random_crop=True
     ):
+        # random_crop=True  -> random 2/8 s window (use for TRAIN)
+        # random_crop=False -> always the first window (deterministic; use for DEV/TEST)
+        self.random_crop = random_crop
         self.root_dir = root_dir
         self.sample_rate = sample_rate
         self.duration_sec = duration_sec
@@ -158,10 +167,13 @@ class AudioMetadataDataset(torch.utils.data.Dataset):
 
         if wav.size(1) > num_samples:
 
-            start = random.randint(
-                0,
-                wav.size(1) - num_samples
-            )
+            if self.random_crop:
+                start = random.randint(
+                    0,
+                    wav.size(1) - num_samples
+                )
+            else:
+                start = 0
 
             wav = wav[
                 :,

@@ -2,10 +2,10 @@
 
 A PyTorch implementation of a raw-waveform **Rawformer** with **Wavelet base network** that identifies *which TTS / voice-generation model* produced an audio clip, while staying **independent of the spoken language**.
 
-Two detectors share one front-end:
+Two classifier share one front-end:
 
-- a **source-model detector** that learns to recognise the generator, and
-- a **language detector** connected through a **Gradient Reversal Layer (GRL)**, which pushes the shared features to carry *no* language information.
+- a **source-model classifier** that learns to recognise the generator, and
+- a **language classifier** connected through a **Gradient Reversal Layer (GRL)**, which pushes the shared features to carry *no* language information.
 
 Evaluation is **open-set**: samples from generators or languages never seen in training must be *rejected as unknown*, not forced into a known class.
 
@@ -16,6 +16,7 @@ Evaluation is **open-set**: samples from generators or languages never seen in t
 - [Method overview](#method-overview)
 - [Repository structure](#repository-structure)
 - [Installation](#installation)
+- [Model Complexity](#model-complexity)
 - [Dataset format](#dataset-format)
 - [Quick start](#quick-start)
 - [Training](#training)
@@ -26,6 +27,9 @@ Evaluation is **open-set**: samples from generators or languages never seen in t
 - [How open-set decisions work](#how-open-set-decisions-work)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
+- [Citation](#citation)
+- [Acknowledgements](#acknowledgements)
+- [Contact](#contact)
 
 ---
 
@@ -319,6 +323,6 @@ Bhargav R. Ladva
 Hemant A. Patil
 
 Email:
-[202521004@dau.ac.in](mailto:202521004@dau.ac.in) ,  
-[arth123shah@gmail.com](mailto:arth123shah@gmail.com) , 
+[202521004@dau.ac.in](mailto:202521004@dau.ac.in),
+[arth123shah@gmail.com](mailto:arth123shah@gmail.com),
 [bhargavladva453@gmail.com](mailto:bhargavladva453@gmail.com) 

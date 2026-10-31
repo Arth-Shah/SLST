@@ -6,30 +6,237 @@ import torchaudio
 from torch.utils.data import Dataset
 
 
-class AudioManifestDataset(Dataset):
-    def __init__(self, manifest, model_to_idx, language_to_idx, sample_rate=16000,
-                 segment_seconds=4.0, train=False):
-        self.df = pd.read_csv(manifest)
-        self.m2i, self.l2i = model_to_idx, language_to_idx
-        self.sr, self.n = sample_rate, int(sample_rate * segment_seconds)
-        self.train = train
+class AudioMetadataDataset(torch.utils.data.Dataset):
+
+    def __init__(
+        self,
+        root_dir,
+        csv_path,
+        sample_rate=16000,
+        duration_sec=2,
+        model_to_idx=None,
+        language_to_idx=None
+    ):
+        self.root_dir = root_dir
+        self.sample_rate = sample_rate
+        self.duration_sec = duration_sec
+
+        # ----------------------------------------------------
+        # Read metadata
+        # ----------------------------------------------------
+        self.df = pd.read_csv(csv_path)
+
+        # ----------------------------------------------------
+        # TRAIN creates the known mappings
+        # DEV/TEST receive the TRAIN mappings
+        # ----------------------------------------------------
+        if model_to_idx is None:
+
+            models = sorted(
+                self.df["model"].dropna().unique()
+            )
+
+            self.model_to_idx = {
+                model: idx
+                for idx, model in enumerate(models)
+            }
+
+        else:
+            self.model_to_idx = model_to_idx
+
+        if language_to_idx is None:
+
+            languages = sorted(
+                self.df["language"].dropna().unique()
+            )
+
+            self.language_to_idx = {
+                lang: idx
+                for idx, lang in enumerate(languages)
+            }
+
+        else:
+            self.language_to_idx = language_to_idx
+
+        # ----------------------------------------------------
+        # Explicit UNKNOWN IDs
+        # ----------------------------------------------------
+
+        self.UNKNOWN_MODEL = len(self.model_to_idx)
+        self.UNKNOWN_LANGUAGE = len(self.language_to_idx)
+
+        # ----------------------------------------------------
+        # Reverse mappings
+        # ----------------------------------------------------
+
+        self.idx_to_model = {
+            idx: model
+            for model, idx in self.model_to_idx.items()
+        }
+
+        self.idx_to_model[self.UNKNOWN_MODEL] = "UNKNOWN_MODEL"
+
+        self.idx_to_language = {
+            idx: lang
+            for lang, idx in self.language_to_idx.items()
+        }
+
+        self.idx_to_language[self.UNKNOWN_LANGUAGE] = "UNKNOWN_LANGUAGE"
+
+        # ----------------------------------------------------
+        # Print information
+        # ----------------------------------------------------
+
+        print(f"\n📁 Loaded {len(self.df)} files")
+        print(f"   Root: {root_dir}")
+
+        print(
+            f"   Known models: "
+            f"{len(self.model_to_idx)}"
+        )
+
+        print(
+            f"   Known languages: "
+            f"{len(self.language_to_idx)}"
+        )
+
+        print(
+            f"   UNKNOWN_MODEL ID: "
+            f"{self.UNKNOWN_MODEL}"
+        )
+
+        print(
+            f"   UNKNOWN_LANGUAGE ID: "
+            f"{self.UNKNOWN_LANGUAGE}"
+        )
 
     def __len__(self):
         return len(self.df)
 
-    def _fix_length(self, wav):
-        if wav.numel() < self.n:
-            wav = torch.nn.functional.pad(wav, (0, self.n - wav.numel()))
-        start = torch.randint(0, wav.numel() - self.n + 1, (1,)).item() if self.train else 0
-        return wav[start:start + self.n]
+    def __getitem__(self, idx):
 
-    def __getitem__(self, i):
-        row = self.df.iloc[i]
-        wav, sr = torchaudio.load(row["path"])
-        wav = wav.mean(0)
-        if sr != self.sr:
-            wav = torchaudio.functional.resample(wav, sr, self.sr)
-        wav = self._fix_length(wav)
-        return (wav,
-                torch.tensor(self.m2i.get(row["model"], -1)),
-                torch.tensor(self.l2i.get(row["language"], -1)))
+        row = self.df.iloc[idx]
+
+        # ====================================================
+        # AUDIO
+        # ====================================================
+
+        filename = row["filename"]
+
+        path = os.path.join(
+            self.root_dir,
+            filename
+        )
+
+        if not os.path.exists(path):
+            raise FileNotFoundError(path)
+
+        wav_np, sr = sf.read(path)
+
+        # Stereo -> mono
+        if wav_np.ndim > 1:
+            wav_np = wav_np.mean(axis=1)
+
+        wav = torch.tensor(
+            wav_np,
+            dtype=torch.float32
+        ).unsqueeze(0)
+
+        # Resample
+        if sr != self.sample_rate:
+            wav = torchaudio.functional.resample(
+                wav,
+                sr,
+                self.sample_rate
+            )
+
+        # Crop / pad
+        num_samples = int(
+            self.sample_rate *
+            self.duration_sec
+        )
+
+        if wav.size(1) > num_samples:
+
+            start = random.randint(
+                0,
+                wav.size(1) - num_samples
+            )
+
+            wav = wav[
+                :,
+                start:start + num_samples
+            ]
+
+        elif wav.size(1) < num_samples:
+
+            wav = F.pad(
+                wav,
+                (0, num_samples - wav.size(1))
+            )
+
+        # ====================================================
+        # MODEL LABEL
+        # ====================================================
+
+        model_name = row["model"]
+
+        if model_name in self.model_to_idx:
+
+            model_label = self.model_to_idx[
+                model_name
+            ]
+
+            model_is_unknown = 0
+
+        else:
+
+            model_label = self.UNKNOWN_MODEL
+            model_is_unknown = 1
+
+        # ====================================================
+        # LANGUAGE LABEL
+        # ====================================================
+
+        language_name = row["language"]
+
+        if language_name in self.language_to_idx:
+
+            language_label = self.language_to_idx[
+                language_name
+            ]
+
+            language_is_unknown = 0
+
+        else:
+
+            language_label = self.UNKNOWN_LANGUAGE
+            language_is_unknown = 1
+
+        # ====================================================
+        # RETURN
+        # ====================================================
+
+        return (
+            wav.squeeze(0),
+
+            torch.tensor(
+                model_label,
+                dtype=torch.long
+            ),
+
+            torch.tensor(
+                language_label,
+                dtype=torch.long
+            ),
+
+            torch.tensor(
+                model_is_unknown,
+                dtype=torch.long
+            ),
+
+            torch.tensor(
+                language_is_unknown,
+                dtype=torch.long
+            )
+        )

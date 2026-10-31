@@ -1,2 +1,2 @@
-from .audio_dataset import AudioManifestDataset
-__all__ = ["AudioManifestDataset"]
+from .audio_dataset import AudioMetadataDataset
+__all__ = ["AudioMetadataDataset"]

@@ -1,13 +1,63 @@
+# Python cache files
 __pycache__/
-*.pyc
+*.py[codz]
+*$py.class
+*.so
+
+# Testing
 .pytest_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+.hypothesis/
+
+# Virtual environments
 .venv/
+venv/
+env/
+ENV/
+
+# Build and distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Logs and temporary files
+*.log
+tempCodeRunnerFile.py
+
+# Project outputs
 runs/
 outputs/
 data/
-*.log
-.DS_Store
-# keep the released checkpoint, ignore experiment ones
+
+# Checkpoints
 checkpoints/*
 !checkpoints/LI_WIN.pth
 !checkpoints/.gitkeep
+
+# Environment variables and secrets
+.env
+.envrc
+
+# IDE settings
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python tools
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.pyre/
+.pytype/

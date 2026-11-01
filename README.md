@@ -303,7 +303,17 @@ See [LICENSE](LICENSE).
 If you use this work in your research, please cite:
 
 ```
-
+@article{LIST,
+  author={Shah, Arth J. and Ladva, Bhargav R. and Patil, Hemant A.},
+  journal={Submitted to IEEE Signal Processing Letters}, 
+  title={Lost in Language or Led to the Source?}, 
+  year={2026},
+  volume={xx},
+  number={xx},
+  pages={xx},
+  keywords={xxx},
+  doi={xxx}
+}
 ```
 ---
 ## Acknowledgements
